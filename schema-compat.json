@@ -1,6 +1,6 @@
 {
   "toolchain_repo": "the-dmytro/jobsearch-toolchain",
-  "toolchain_ref": "62dbb82d6d52bb05bf90104ed07828a09d147645",
+  "toolchain_ref": "v0.3.0",
   "migrations": "001-008",
-  "notes": "CI applies the toolchain migrations at this ref (toolchain 0.3.0, packaged under jobtracker/resources/) to a throwaway PostgreSQL 16 database and checks that every table and view in types/database.types.ts exists. The ref moves to the v0.3.0 tag once it is published."
+  "notes": "CI applies the toolchain migrations at this release tag (packaged under jobtracker/resources/) to a throwaway PostgreSQL 16 database and checks that every table and view in types/database.types.ts exists."
 }
