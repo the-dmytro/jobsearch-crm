@@ -76,7 +76,7 @@ The toolchain owns all migrations; apply them with `jobtracker migrate` from a [
 
 | CRM version | Toolchain schema |
 |-------------|------------------|
-| 0.1.0 | migrations 001-008 at toolchain `a2f5e1a` (moves to a release tag from v0.3.0) |
+| 0.1.0 | migrations 001-008 at toolchain 0.3.0 (`62dbb82`; moves to the `v0.3.0` tag once published) |
 
 ## Related repositories
 
