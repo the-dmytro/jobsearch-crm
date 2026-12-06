@@ -6,15 +6,15 @@ Dashboard and insights figures are computed in the browser (`lib/analytics.ts`) 
 
 ## Prereqs
 
-- Node `>=20.9`. CI tests Node 20 and 24, and Vercel builds on Node 24.
-- Supabase project with migrations applied (including `003_crm_rls_policies.sql`).
+- Node `>=20.9` (`.nvmrc` pins 24). CI tests Node 20 and 24, and Vercel builds on Node 24.
+- Supabase project with the [jobsearch-toolchain](https://github.com/the-dmytro/jobsearch-toolchain) migrations applied (including `003_crm_rls_policies.sql`). The toolchain owns the schema; see [Migrations](#migrations) and [Compatibility](#compatibility).
 - Auth: enable Email (magic link). Redirect URLs must include your app origin and `/auth/callback`.
 - Table `crm_owner_allowlist` must include your login email (insert after migrate; see migration 003 comment).
 - Storage bucket `job-artifacts` (private). RLS allows authenticated owner to read objects.
 
 ## Environment
 
-Copy [`.env.example`](../.env.example) to `crm/.env.local` (or use root `.env` for monorepo).
+Copy [`.env.example`](./.env.example) to `.env.local` and fill in your values. Setup guide: [docs/SETUP.md](./docs/SETUP.md).
 
 | Variable | Client | Server | Notes |
 |----------|--------|--------|--------|
@@ -31,14 +31,13 @@ Variables are validated in `lib/env.ts`. When a required one is missing or inval
 ## Dev
 
 ```bash
-cd crm
 npm install
 npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) — you will be redirected to `/login` until signed in.
 
-`crm/.gitignore` un-ignores `lib/`, because some global gitignore files exclude it. The app keeps its source there.
+`.gitignore` un-ignores `lib/`, because some global gitignore files exclude it. The app keeps its source there.
 
 Tests and fixtures use invented data only. Keep real names, emails and other personal details out of code, tests and this README.
 
@@ -48,7 +47,7 @@ The publishable Supabase key is public in the browser bundle by design. Protecti
 
 - Migration `005_crm_allowlist_rls.sql` enables RLS on `crm_owner_allowlist` and revokes API access — the owner gate cannot be rewritten via REST.
 - Domain tables stay behind `crm_is_owner()` policies for `authenticated` only.
-- `crm/proxy.ts` (Next.js 16 uses `proxy.ts` in place of `middleware.ts`) refreshes the session and enforces the `CRM_OWNER_EMAIL` check in `lib/supabase/session.ts`. That check is UI defense-in-depth only; RLS is the real control.
+- `proxy.ts` (Next.js 16 uses `proxy.ts` in place of `middleware.ts`) refreshes the session and enforces the `CRM_OWNER_EMAIL` check in `lib/supabase/session.ts`. That check is UI defense-in-depth only; RLS is the real control.
 - Each response gets a per-request nonce CSP from `lib/csp.ts`. Scripts need the nonce (`x-nonce` is read by the root layout). Only the Supabase origin is allowed for images and connections. If you add an external origin, extend `buildContentSecurityPolicy` and check it still fits `frame-ancestors 'none'`.
 - Security headers (HSTS, `nosniff`, referrer policy, `X-Frame-Options: DENY`, permissions policy) are defined once in `lib/security-headers.ts`. `next.config.ts` applies them to pages, and the proxy's 503 sets the same list. Changing a header changes it in both places.
 - Artifact downloads use `getArtifactSignedUrl` in `lib/actions/artifacts.ts`. It checks the path, requires a signed-in owner, looks the file up in `artifacts` through the user's RLS client, and signs only the server's default bucket. The signed URL lasts 60 seconds.
@@ -58,9 +57,9 @@ To add another owner: insert into `crm_owner_allowlist` with service role or `jo
 
 ## Deploy (Vercel)
 
-1. Create a Vercel project with root directory `crm` (or monorepo with that subfolder).
+1. Create a Vercel project from this repository; the root directory is the repository root.
 2. Set the env vars above in Vercel project settings.
-3. Add the same environment variables in local `.env` for preview if needed.
+3. Use the same variables in a local `.env.local` for previews if needed.
 4. In Supabase **Authentication → URL configuration**, add the Vercel production and preview URLs.
 
 ## Keyboard
@@ -69,10 +68,17 @@ To add another owner: insert into `crm_owner_allowlist` with service role or `jo
 
 ## Migrations
 
-Apply from repo root (Python venv):
+The toolchain owns all migrations; apply them with `jobtracker migrate` from a [jobsearch-toolchain](https://github.com/the-dmytro/jobsearch-toolchain) checkout or install. This includes the CRM RLS migrations (`003`, `005`). This repository ships no SQL.
 
-```bash
-.venv/bin/python -m jobtracker migrate
-```
+## Compatibility
 
-This runs `db/migrations/*.sql` in order, including CRM RLS.
+[`schema-compat.json`](./schema-compat.json) pins the toolchain ref and migration range this CRM is tested against. CI applies those migrations to PostgreSQL 16 and runs `npm run check:schema` (set `DATABASE_URL`, needs `psql`), which fails if a table or view in `types/database.types.ts` is missing from the database.
+
+| CRM version | Toolchain schema |
+|-------------|------------------|
+| 0.1.0 | migrations 001-008 at toolchain `a2f5e1a` (moves to a release tag from v0.3.0) |
+
+## Related repositories
+
+- [jobsearch-toolchain](https://github.com/the-dmytro/jobsearch-toolchain): CLI, database schema and migrations, and the agent plugin.
+- Personal data (applications, contacts, transcripts, profile) lives in each user's private workspace repository, never here.
