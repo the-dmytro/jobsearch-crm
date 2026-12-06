@@ -72,9 +72,9 @@ jobs:
       - name: Bootstrap plain PostgreSQL roles
         env:
           PGPASSWORD: postgres
-        run: psql -h 127.0.0.1 -U postgres -d jobtracker_test -f toolchain/db/ci/plain_postgres_bootstrap.sql
+        run: psql -h 127.0.0.1 -U postgres -d jobtracker_test -f toolchain/jobtracker/resources/ci_sql/plain_postgres_bootstrap.sql
       - name: Apply toolchain migrations
         working-directory: toolchain
-        run: jobtracker migrate --root . --config config/jobsearch.shared.example.toml
+        run: jobtracker migrate --root . --config jobtracker/resources/config_templates/jobsearch.shared.example.toml
       - name: Check CRM types against the migrated schema
         run: node scripts/check-schema-contract.mjs
